@@ -1,0 +1,204 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Product — ShopZone</title>
+  <link rel="stylesheet" href="/css/style.css">
+</head>
+<body>
+  <header class="navbar" id="navbar"></header>
+
+  <div class="container">
+    <div class="product-detail" id="product-container">
+      <div style="padding:var(--space-xl)"><div class="skeleton" style="height:500px;border-radius:var(--radius-lg)"></div></div>
+      <div style="padding:var(--space-xl)"><div class="skeleton" style="height:40px;width:80%;margin-bottom:var(--space-md)"></div><div class="skeleton" style="height:24px;width:40%"></div></div>
+    </div>
+  </div>
+
+  <!-- Reviews Section -->
+  <section class="section" id="reviews-section" style="display:none">
+    <div class="container" style="max-width:800px">
+      <h2 style="font-weight:800;margin-bottom:var(--space-lg)">⭐ Customer Reviews</h2>
+
+      <!-- Review Form -->
+      <div id="review-form-wrapper" style="display:none">
+        <div class="card" style="padding:var(--space-xl);margin-bottom:var(--space-xl)">
+          <h3 style="margin-bottom:var(--space-md)">Write a Review</h3>
+          <div class="form-group">
+            <label>Your Rating</label>
+            <div class="stars" id="rating-input">
+              <span class="star" data-value="1" onclick="setRating(1)">★</span>
+              <span class="star" data-value="2" onclick="setRating(2)">★</span>
+              <span class="star" data-value="3" onclick="setRating(3)">★</span>
+              <span class="star" data-value="4" onclick="setRating(4)">★</span>
+              <span class="star" data-value="5" onclick="setRating(5)">★</span>
+            </div>
+          </div>
+          <div class="form-group">
+            <label>Your Review</label>
+            <textarea class="form-control" id="review-comment" rows="3" placeholder="Share your experience..."></textarea>
+          </div>
+          <button class="btn btn-primary" onclick="submitReview()">Submit Review</button>
+        </div>
+      </div>
+
+      <div id="reviews-list"></div>
+    </div>
+  </section>
+
+  <footer class="footer" id="footer"></footer>
+
+  <script src="/js/api.js"></script>
+  <script src="/js/app.js"></script>
+  <script>
+    let currentProduct = null;
+    let selectedRating = 0;
+    let selectedQty = 1;
+
+    function setRating(val) {
+      selectedRating = val;
+      document.querySelectorAll('#rating-input .star').forEach((s, i) => {
+        s.classList.toggle('filled', i < val);
+      });
+    }
+
+    function changeQty(delta) {
+      selectedQty = Math.max(1, Math.min(selectedQty + delta, currentProduct?.stock || 99));
+      document.getElementById('qty-display').textContent = selectedQty;
+    }
+
+    function selectVariant(name, option, btn) {
+      document.querySelectorAll(`.variant-${name} .option`).forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+    }
+
+    function addProductToCart() {
+      if (!currentProduct) return;
+      addToLocalCart(currentProduct, selectedQty, '');
+    }
+
+    async function loadProduct() {
+      const slug = new URLSearchParams(window.location.search).get('slug');
+      if (!slug) { window.location.href = '/pages/shop.html'; return; }
+
+      try {
+        const product = await api.get(`/products/${slug}`);
+        currentProduct = product;
+        document.title = `${product.name} — ShopZone`;
+
+        const discount = calcDiscount(product.price, product.compareAtPrice);
+
+        let stockHtml = '';
+        if (product.stock <= 0) stockHtml = '<div class="stock-info out-of-stock">❌ Out of Stock</div>';
+        else if (product.stock <= 5) stockHtml = `<div class="stock-info low-stock">⚠️ Only ${product.stock} left — order soon!</div>`;
+        else stockHtml = '<div class="stock-info in-stock">✅ In Stock</div>';
+
+        let variantsHtml = product.variants?.map(v => `
+          <div class="variant-selector">
+            <h4>${v.name}:</h4>
+            <div class="variant-options variant-${v.name.toLowerCase()}">
+              ${v.options.map((opt, i) => `<span class="option ${i === 0 ? 'active' : ''}" onclick="selectVariant('${v.name.toLowerCase()}','${opt}',this)">${opt}</span>`).join('')}
+            </div>
+          </div>
+        `).join('') || '';
+
+        document.getElementById('product-container').innerHTML = `
+          <div class="product-gallery">
+            <img class="main-image" src="${product.images?.[0] || 'https://via.placeholder.com/600x500?text=Product'}" alt="${product.name}">
+          </div>
+          <div class="product-info">
+            <div class="breadcrumb mb-md">
+              <a href="/">Home</a> <span>/</span> <a href="/pages/shop.html">Shop</a> <span>/</span>
+              <a href="/pages/shop.html?category=${product.category}">${product.category}</a> <span>/</span>
+              <span style="color:var(--text-primary)">${product.name}</span>
+            </div>
+            <h1>${product.name}</h1>
+            <div class="card-rating mt-sm">
+              ${renderStars(product.ratings)}
+              <span class="count">(${product.numReviews || 0} reviews)</span>
+            </div>
+            <div class="price-box">
+              <span class="current-price">${formatPrice(product.price)}</span>
+              ${product.compareAtPrice > product.price ? `<span class="original-price">${formatPrice(product.compareAtPrice)}</span>` : ''}
+              ${discount > 0 ? `<span class="save-badge">Save ${discount}%</span>` : ''}
+            </div>
+            ${stockHtml}
+            <p class="text-muted mt-md" style="line-height:1.8">${product.description}</p>
+            ${variantsHtml}
+            <div class="qty-selector">
+              <button onclick="changeQty(-1)">−</button>
+              <span id="qty-display" class="qty-value">1</span>
+              <button onclick="changeQty(1)">+</button>
+            </div>
+            <div class="flex gap-md mt-lg" style="flex-wrap:wrap">
+              <button class="btn btn-primary btn-lg" onclick="addProductToCart()" ${product.stock <= 0 ? 'disabled' : ''}>
+                🛒 Add to Cart
+              </button>
+              <a href="/pages/cart.html" class="btn btn-accent btn-lg">Buy Now →</a>
+            </div>
+            <div class="flex gap-lg mt-xl" style="flex-wrap:wrap;padding:var(--space-lg);background:var(--bg-card);border-radius:var(--radius-md)">
+              <div class="flex gap-sm text-sm"><span>🚚</span><span>Free delivery on orders over ₹999</span></div>
+              <div class="flex gap-sm text-sm"><span>↩️</span><span>7-day easy returns</span></div>
+              <div class="flex gap-sm text-sm"><span>🔒</span><span>Secure checkout</span></div>
+            </div>
+          </div>
+        `;
+
+        loadReviews(product._id);
+
+      } catch (err) {
+        document.getElementById('product-container').innerHTML = '<div class="empty-state" style="grid-column:1/-1"><div class="icon">😔</div><h3>Product not found</h3><p>The product you are looking for does not exist.</p><a href="/pages/shop.html" class="btn btn-primary">Browse Shop</a></div>';
+      }
+    }
+
+    async function loadReviews(productId) {
+      document.getElementById('reviews-section').style.display = 'block';
+      if (isLoggedIn()) {
+        document.getElementById('review-form-wrapper').style.display = 'block';
+      }
+
+      try {
+        const reviews = await api.get(`/reviews/${productId}`);
+        const list = document.getElementById('reviews-list');
+        if (reviews.length === 0) {
+          list.innerHTML = '<p class="text-muted text-center">No reviews yet. Be the first to review!</p>';
+        } else {
+          list.innerHTML = reviews.map(r => `
+            <div class="card" style="padding:var(--space-lg);margin-bottom:var(--space-md)">
+              <div class="flex-between">
+                <div>
+                  <strong>${r.userName}</strong>
+                  <span class="text-muted text-sm" style="margin-left:var(--space-sm)">${new Date(r.createdAt).toLocaleDateString()}</span>
+                </div>
+                ${renderStars(r.rating)}
+              </div>
+              <p class="mt-sm" style="color:var(--text-secondary)">${r.comment}</p>
+            </div>
+          `).join('');
+        }
+      } catch {}
+    }
+
+    async function submitReview() {
+      if (!currentProduct) return;
+      if (selectedRating === 0) { showToast('Please select a rating', 'error'); return; }
+      const comment = document.getElementById('review-comment').value.trim();
+      if (!comment) { showToast('Please write a review', 'error'); return; }
+
+      try {
+        await api.post(`/reviews/${currentProduct._id}`, { rating: selectedRating, comment });
+        showToast('Review submitted!', 'success');
+        loadReviews(currentProduct._id);
+        document.getElementById('review-comment').value = '';
+        selectedRating = 0;
+        document.querySelectorAll('#rating-input .star').forEach(s => s.classList.remove('filled'));
+      } catch (err) {
+        showToast(err.message, 'error');
+      }
+    }
+
+    loadProduct();
+  </script>
+</body>
+</html>

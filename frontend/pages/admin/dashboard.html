@@ -1,0 +1,189 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Admin Dashboard — ShopZone</title>
+  <link rel="stylesheet" href="/css/style.css">
+</head>
+<body>
+  <header class="navbar" id="navbar"></header>
+
+  <div class="admin-layout">
+    <!-- Sidebar -->
+    <aside class="admin-sidebar">
+      <h3 style="font-weight:700;margin-bottom:var(--space-xl);color:var(--primary-light)">⚙️ Admin Panel</h3>
+      <a href="/pages/admin/dashboard.html" class="menu-item active">📊 Dashboard</a>
+      <a href="/pages/admin/products.html" class="menu-item">📦 Products</a>
+      <a href="/pages/admin/orders.html" class="menu-item">🛒 Orders</a>
+      <a href="/pages/admin/users.html" class="menu-item">👥 Users</a>
+      <div style="margin-top:auto;padding-top:var(--space-xl)">
+        <a href="/" class="menu-item">🏠 Back to Store</a>
+      </div>
+    </aside>
+
+    <!-- Main Content -->
+    <main class="admin-content">
+      <h1 style="font-weight:800;margin-bottom:var(--space-xl)">📊 Dashboard Overview</h1>
+
+      <!-- Stats Cards -->
+      <div class="grid grid-4" id="stats-cards">
+        <div class="stat-card"><div class="stat-icon">💰</div><div class="stat-value" id="stat-revenue">—</div><div class="stat-label">Total Revenue</div></div>
+        <div class="stat-card"><div class="stat-icon">📦</div><div class="stat-value" id="stat-orders">—</div><div class="stat-label">Total Orders</div></div>
+        <div class="stat-card"><div class="stat-icon">👥</div><div class="stat-value" id="stat-users">—</div><div class="stat-label">Customers</div></div>
+        <div class="stat-card"><div class="stat-icon">🛍️</div><div class="stat-value" id="stat-products">—</div><div class="stat-label">Products</div></div>
+      </div>
+
+      <div class="grid grid-2 mt-xl">
+        <!-- Revenue Chart -->
+        <div class="card" style="padding:var(--space-xl)">
+          <h3 style="font-weight:700;margin-bottom:var(--space-lg)">📈 Monthly Revenue</h3>
+          <canvas id="revenue-chart" height="200"></canvas>
+        </div>
+
+        <!-- Order Status -->
+        <div class="card" style="padding:var(--space-xl)">
+          <h3 style="font-weight:700;margin-bottom:var(--space-lg)">📋 Order Status</h3>
+          <div id="status-distribution"></div>
+        </div>
+      </div>
+
+      <!-- Top Products -->
+      <div class="card mt-xl" style="padding:var(--space-xl)">
+        <h3 style="font-weight:700;margin-bottom:var(--space-lg)">🏆 Top Selling Products</h3>
+        <div class="table-wrapper">
+          <table>
+            <thead><tr><th>Product</th><th>Sold</th><th>Price</th><th>Revenue</th></tr></thead>
+            <tbody id="top-products"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- Recent Orders -->
+      <div class="card mt-xl" style="padding:var(--space-xl)">
+        <h3 style="font-weight:700;margin-bottom:var(--space-lg)">🕐 Recent Orders</h3>
+        <div class="table-wrapper">
+          <table>
+            <thead><tr><th>Order ID</th><th>Customer</th><th>Total</th><th>Status</th><th>Date</th></tr></thead>
+            <tbody id="recent-orders"></tbody>
+          </table>
+        </div>
+      </div>
+    </main>
+  </div>
+
+  <script src="/js/api.js"></script>
+  <script src="/js/app.js"></script>
+  <script>
+    if (!isAdmin()) { window.location.href = '/'; }
+
+    async function loadDashboard() {
+      try {
+        const stats = await api.get('/admin/stats');
+
+        document.getElementById('stat-revenue').textContent = formatPrice(stats.totalRevenue);
+        document.getElementById('stat-orders').textContent = stats.totalOrders;
+        document.getElementById('stat-users').textContent = stats.totalUsers;
+        document.getElementById('stat-products').textContent = stats.totalProducts;
+
+        // Top Products
+        document.getElementById('top-products').innerHTML = stats.topProducts.map(p => `
+          <tr>
+            <td class="flex gap-sm" style="align-items:center">
+              <img src="${p.images?.[0] || ''}" style="width:40px;height:40px;border-radius:var(--radius-sm);object-fit:cover">
+              ${p.name}
+            </td>
+            <td>${p.sold}</td>
+            <td>${formatPrice(p.price)}</td>
+            <td style="font-weight:600">${formatPrice(p.price * p.sold)}</td>
+          </tr>
+        `).join('') || '<tr><td colspan="4" class="text-muted">No data yet</td></tr>';
+
+        // Recent Orders
+        document.getElementById('recent-orders').innerHTML = stats.recentOrders.map(o => `
+          <tr>
+            <td class="font-medium">#${o._id.slice(-8).toUpperCase()}</td>
+            <td>${o.user?.name || 'N/A'}</td>
+            <td>${formatPrice(o.totalPrice)}</td>
+            <td><span class="status status-${o.status}">${o.status}</span></td>
+            <td class="text-muted">${new Date(o.createdAt).toLocaleDateString()}</td>
+          </tr>
+        `).join('') || '<tr><td colspan="5" class="text-muted">No orders yet</td></tr>';
+
+        // Status Distribution
+        const statusEl = document.getElementById('status-distribution');
+        const colors = { pending: 'var(--warning)', confirmed: 'var(--info)', processing: 'var(--primary-light)', shipped: 'var(--accent)', delivered: 'var(--success)', cancelled: 'var(--danger)' };
+        const totalOrders = stats.statusDistribution.reduce((s, d) => s + d.count, 0) || 1;
+        statusEl.innerHTML = stats.statusDistribution.map(d => `
+          <div style="margin-bottom:var(--space-md)">
+            <div class="flex-between text-sm" style="margin-bottom:4px">
+              <span style="text-transform:capitalize">${d._id}</span>
+              <span>${d.count}</span>
+            </div>
+            <div style="height:8px;background:var(--bg-input);border-radius:4px;overflow:hidden">
+              <div style="height:100%;width:${(d.count/totalOrders)*100}%;background:${colors[d._id] || 'var(--primary)'};border-radius:4px;transition:width 0.5s ease"></div>
+            </div>
+          </div>
+        `).join('') || '<p class="text-muted">No data</p>';
+
+        // Revenue Chart
+        drawRevenueChart(stats.monthlyRevenue);
+
+      } catch (err) {
+        showToast('Failed to load dashboard: ' + err.message, 'error');
+      }
+    }
+
+    function drawRevenueChart(data) {
+      const canvas = document.getElementById('revenue-chart');
+      if (!canvas || !data.length) return;
+      const ctx = canvas.getContext('2d');
+      const w = canvas.width = canvas.parentElement.clientWidth - 48;
+      const h = canvas.height = 200;
+
+      const maxRev = Math.max(...data.map(d => d.revenue), 1);
+      const barWidth = Math.min(50, (w - 40) / data.length - 10);
+      const startX = 40;
+
+      ctx.clearRect(0, 0, w, h);
+      ctx.fillStyle = 'rgba(108,92,231,0.1)';
+      ctx.fillRect(0, 0, w, h);
+
+      data.forEach((d, i) => {
+        const barH = (d.revenue / maxRev) * (h - 40);
+        const x = startX + i * (barWidth + 10);
+        const y = h - barH - 20;
+
+        const grad = ctx.createLinearGradient(x, y, x, h - 20);
+        grad.addColorStop(0, '#6c5ce7');
+        grad.addColorStop(1, '#a29bfe');
+        ctx.fillStyle = grad;
+        ctx.beginPath();
+        ctx.roundRect(x, y, barWidth, barH, 4);
+        ctx.fill();
+
+        ctx.fillStyle = '#a0a0b8';
+        ctx.font = '10px Inter';
+        ctx.textAlign = 'center';
+        ctx.fillText(d._id.slice(5), x + barWidth / 2, h - 4);
+      });
+    }
+
+    loadDashboard();
+  </script>
+
+  <style>
+    @media (max-width: 1024px) {
+      .admin-layout { grid-template-columns: 1fr; }
+      .admin-sidebar {
+        display: flex;
+        overflow-x: auto;
+        padding: var(--space-md);
+        gap: var(--space-sm);
+      }
+      .admin-sidebar h3 { display: none; }
+      .admin-sidebar .menu-item { white-space: nowrap; padding: var(--space-sm) var(--space-md); }
+    }
+  </style>
+</body>
+</html>

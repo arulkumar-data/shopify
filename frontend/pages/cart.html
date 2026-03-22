@@ -1,0 +1,147 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Your Cart — ShopZone</title>
+  <link rel="stylesheet" href="/css/style.css">
+</head>
+<body>
+  <header class="navbar" id="navbar"></header>
+
+  <div class="page-header">
+    <div class="container">
+      <h1>🛒 Your Cart</h1>
+      <div class="breadcrumb"><a href="/">Home</a> <span>/</span> <span>Cart</span></div>
+    </div>
+  </div>
+
+  <div class="container" style="padding:var(--space-xl) var(--space-lg)">
+    <div id="cart-content"></div>
+  </div>
+
+  <footer class="footer" id="footer"></footer>
+
+  <script src="/js/api.js"></script>
+  <script src="/js/app.js"></script>
+  <script>
+    function renderCart() {
+      const cart = getLocalCart();
+      const container = document.getElementById('cart-content');
+
+      if (cart.length === 0) {
+        container.innerHTML = `
+          <div class="empty-state">
+            <div class="icon">🛒</div>
+            <h3>Your cart is empty</h3>
+            <p>Looks like you haven't added any products yet.</p>
+            <a href="/pages/shop.html" class="btn btn-primary btn-lg">Start Shopping</a>
+          </div>`;
+        return;
+      }
+
+      const subtotal = cart.reduce((sum, item) => sum + item.price * item.quantity, 0);
+      const shipping = subtotal >= 999 ? 0 : 99;
+      const total = subtotal + shipping;
+
+      container.innerHTML = `
+        <div style="display:grid;grid-template-columns:1fr 380px;gap:var(--space-xl);align-items:start">
+          <div>
+            <div class="card">
+              ${cart.map((item, i) => `
+                <div class="cart-item">
+                  <img src="${item.image || 'https://via.placeholder.com/100?text=Item'}" alt="${item.name}">
+                  <div>
+                    <h3 style="font-weight:600;font-size:1rem">${item.name}</h3>
+                    ${item.variant ? `<p class="text-sm text-muted">${item.variant}</p>` : ''}
+                    <p class="text-sm" style="color:var(--accent);margin-top:4px">${formatPrice(item.price)}</p>
+                  </div>
+                  <div class="qty-selector" style="margin:0">
+                    <button onclick="updateQty(${i}, ${item.quantity - 1})">−</button>
+                    <span class="qty-value">${item.quantity}</span>
+                    <button onclick="updateQty(${i}, ${item.quantity + 1})">+</button>
+                  </div>
+                  <div style="text-align:right">
+                    <p style="font-weight:700;font-size:1.1rem">${formatPrice(item.price * item.quantity)}</p>
+                    <button class="btn btn-sm" style="color:var(--danger);background:none;border:none;cursor:pointer;margin-top:4px" onclick="removeItem(${i})">✕ Remove</button>
+                  </div>
+                </div>
+              `).join('')}
+            </div>
+          </div>
+
+          <div class="cart-summary">
+            <h3>Order Summary</h3>
+            <div class="summary-row"><span>Subtotal (${cart.reduce((s,i) => s+i.quantity, 0)} items)</span><span>${formatPrice(subtotal)}</span></div>
+            <div class="summary-row"><span>Shipping</span><span>${shipping === 0 ? '<span style="color:var(--success)">FREE</span>' : formatPrice(shipping)}</span></div>
+            ${shipping > 0 ? `<p class="text-xs mt-sm" style="color:var(--text-muted)">Free shipping on orders over ₹999</p>` : ''}
+
+            <div class="form-group mt-lg">
+              <label>Have a coupon?</label>
+              <div class="flex gap-sm">
+                <input type="text" class="form-control" id="coupon-input" placeholder="Enter code">
+                <button class="btn btn-sm btn-secondary" onclick="applyCoupon()">Apply</button>
+              </div>
+              <div id="coupon-message" class="text-sm mt-sm"></div>
+            </div>
+
+            <div id="discount-row"></div>
+
+            <div class="summary-row total"><span>Total</span><span id="cart-total">${formatPrice(total)}</span></div>
+
+            <a href="/pages/checkout.html" class="btn btn-primary btn-lg btn-block mt-lg">Proceed to Checkout →</a>
+            <a href="/pages/shop.html" class="btn btn-secondary btn-block mt-sm">Continue Shopping</a>
+          </div>
+        </div>
+      `;
+    }
+
+    function updateQty(index, qty) {
+      updateLocalCartQty(index, qty);
+      renderCart();
+    }
+
+    function removeItem(index) {
+      removeFromLocalCart(index);
+      showToast('Item removed from cart', 'info');
+      renderCart();
+    }
+
+    async function applyCoupon() {
+      const code = document.getElementById('coupon-input').value.trim();
+      if (!code) return;
+
+      if (!isLoggedIn()) {
+        showToast('Please login to apply coupon', 'error');
+        return;
+      }
+
+      try {
+        const cart = getLocalCart();
+        const cartTotal = cart.reduce((sum, i) => sum + i.price * i.quantity, 0);
+        const result = await api.post('/coupons/validate', { code, cartTotal });
+
+        document.getElementById('coupon-message').innerHTML = `<span style="color:var(--success)">✓ ${result.message}</span>`;
+        document.getElementById('discount-row').innerHTML = `<div class="summary-row"><span>Discount (${result.code})</span><span style="color:var(--success)">-${formatPrice(result.discount)}</span></div>`;
+
+        const subtotal = cartTotal;
+        const shipping = subtotal >= 999 ? 0 : 99;
+        const total = subtotal + shipping - result.discount;
+        document.getElementById('cart-total').textContent = formatPrice(total);
+
+        localStorage.setItem('shopzone_coupon', JSON.stringify(result));
+      } catch (err) {
+        document.getElementById('coupon-message').innerHTML = `<span style="color:var(--danger)">✕ ${err.message}</span>`;
+      }
+    }
+
+    renderCart();
+  </script>
+
+  <style>
+    @media (max-width: 768px) {
+      #cart-content > div { grid-template-columns: 1fr !important; }
+    }
+  </style>
+</body>
+</html>

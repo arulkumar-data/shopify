@@ -1,0 +1,35 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Order Confirmed — ShopZone</title>
+  <link rel="stylesheet" href="/css/style.css">
+</head>
+<body>
+  <header class="navbar" id="navbar"></header>
+
+  <div style="min-height:80vh;display:flex;align-items:center;justify-content:center;margin-top:72px">
+    <div class="text-center" style="max-width:500px">
+      <div style="font-size:5rem;margin-bottom:var(--space-lg);animation:slide-up 0.6s ease">🎉</div>
+      <h1 style="font-size:2rem;font-weight:800;margin-bottom:var(--space-md);animation:slide-up 0.8s ease">Order Confirmed!</h1>
+      <p class="text-muted text-lg" style="margin-bottom:var(--space-lg);animation:slide-up 1s ease">Your order has been placed successfully. We'll send you a confirmation email shortly.</p>
+      <p id="order-id" class="text-sm text-muted" style="margin-bottom:var(--space-xl)"></p>
+      <div class="flex gap-md flex-center" style="flex-wrap:wrap;animation:slide-up 1.2s ease">
+        <a href="/pages/profile.html" class="btn btn-primary btn-lg">📦 Track Order</a>
+        <a href="/pages/shop.html" class="btn btn-secondary btn-lg">🛍️ Continue Shopping</a>
+      </div>
+    </div>
+  </div>
+
+  <footer class="footer" id="footer"></footer>
+  <script src="/js/api.js"></script>
+  <script src="/js/app.js"></script>
+  <script>
+    const orderId = new URLSearchParams(window.location.search).get('id');
+    if (orderId) {
+      document.getElementById('order-id').textContent = `Order ID: #${orderId.slice(-8).toUpperCase()}`;
+    }
+  </script>
+</body>
+</html>

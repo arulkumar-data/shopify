@@ -1,0 +1,78 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Manage Users — Admin — ShopZone</title>
+  <link rel="stylesheet" href="/css/style.css">
+</head>
+<body>
+  <header class="navbar" id="navbar"></header>
+
+  <div class="admin-layout">
+    <aside class="admin-sidebar">
+      <h3 style="font-weight:700;margin-bottom:var(--space-xl);color:var(--primary-light)">⚙️ Admin Panel</h3>
+      <a href="/pages/admin/dashboard.html" class="menu-item">📊 Dashboard</a>
+      <a href="/pages/admin/products.html" class="menu-item">📦 Products</a>
+      <a href="/pages/admin/orders.html" class="menu-item">🛒 Orders</a>
+      <a href="/pages/admin/users.html" class="menu-item active">👥 Users</a>
+      <div style="margin-top:auto;padding-top:var(--space-xl)"><a href="/" class="menu-item">🏠 Back to Store</a></div>
+    </aside>
+
+    <main class="admin-content">
+      <h1 style="font-weight:800;margin-bottom:var(--space-xl)">👥 Users</h1>
+
+      <div class="table-wrapper">
+        <table>
+          <thead><tr><th>Name</th><th>Email</th><th>Role</th><th>Joined</th><th>Actions</th></tr></thead>
+          <tbody id="users-table"></tbody>
+        </table>
+      </div>
+    </main>
+  </div>
+
+  <script src="/js/api.js"></script>
+  <script src="/js/app.js"></script>
+  <script>
+    if (!isAdmin()) { window.location.href = '/'; }
+
+    async function loadUsers() {
+      try {
+        const users = await api.get('/admin/users');
+        document.getElementById('users-table').innerHTML = users.map(u => `
+          <tr>
+            <td class="font-medium">${u.name}</td>
+            <td class="text-muted">${u.email}</td>
+            <td><span class="status ${u.role === 'admin' ? 'status-shipped' : 'status-confirmed'}">${u.role}</span></td>
+            <td class="text-muted text-sm">${new Date(u.createdAt).toLocaleDateString()}</td>
+            <td>
+              <select class="form-control" style="width:auto;padding:4px 8px;font-size:0.8rem" onchange="updateRole('${u._id}', this.value)">
+                <option value="customer" ${u.role==='customer'?'selected':''}>Customer</option>
+                <option value="admin" ${u.role==='admin'?'selected':''}>Admin</option>
+              </select>
+            </td>
+          </tr>
+        `).join('');
+      } catch (err) { showToast(err.message, 'error'); }
+    }
+
+    async function updateRole(userId, role) {
+      try {
+        await api.put(`/admin/users/${userId}/role`, { role });
+        showToast(`Role updated to ${role}`, 'success');
+      } catch (err) { showToast(err.message, 'error'); }
+    }
+
+    loadUsers();
+  </script>
+
+  <style>
+    @media (max-width: 1024px) {
+      .admin-layout { grid-template-columns: 1fr; }
+      .admin-sidebar { display: flex; overflow-x: auto; padding: var(--space-md); gap: var(--space-sm); }
+      .admin-sidebar h3 { display: none; }
+      .admin-sidebar .menu-item { white-space: nowrap; padding: var(--space-sm) var(--space-md); }
+    }
+  </style>
+</body>
+</html>

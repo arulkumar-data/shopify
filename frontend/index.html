@@ -1,0 +1,175 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="description" content="ShopZone - Your one-stop destination for premium products at unbeatable prices. Fast shipping, secure payments & 24/7 support.">
+  <meta name="keywords" content="ecommerce, online shopping, electronics, clothing, accessories, deals">
+  <title>ShopZone — Premium Online Shopping</title>
+  <link rel="stylesheet" href="/css/style.css">
+</head>
+<body>
+
+  <!-- Navbar -->
+  <header class="navbar" id="navbar"></header>
+
+  <!-- Promo Banner -->
+  <div class="promo-banner" style="margin-top:72px">
+    <div class="container" style="position:relative;z-index:1">
+      🎉 <strong>Grand Sale!</strong> Use code <strong>WELCOME10</strong> for 10% off your first order! Free shipping on orders over ₹999
+    </div>
+  </div>
+
+  <!-- Hero Section -->
+  <section class="hero">
+    <div class="container">
+      <div class="hero-content">
+        <div class="hero-tag">🔥 Trending Now — Up to 50% Off</div>
+        <h1>Discover <span>Premium Products</span> At Unbeatable Prices</h1>
+        <p>Shop the latest trends in electronics, fashion, accessories, and more. Express delivery, easy returns, and secure checkout.</p>
+        <div class="flex gap-md" style="flex-wrap:wrap">
+          <a href="/pages/shop.html" class="btn btn-primary btn-lg">🛍️ Shop Now</a>
+          <a href="/pages/shop.html?featured=true" class="btn btn-secondary btn-lg">⭐ Featured Picks</a>
+        </div>
+        <div class="flex gap-lg mt-xl" style="flex-wrap:wrap">
+          <div class="flex gap-sm" style="align-items:center"><span style="font-size:1.5rem">🚚</span><span class="text-sm text-muted">Free Shipping</span></div>
+          <div class="flex gap-sm" style="align-items:center"><span style="font-size:1.5rem">🔒</span><span class="text-sm text-muted">Secure Payment</span></div>
+          <div class="flex gap-sm" style="align-items:center"><span style="font-size:1.5rem">↩️</span><span class="text-sm text-muted">Easy Returns</span></div>
+          <div class="flex gap-sm" style="align-items:center"><span style="font-size:1.5rem">💬</span><span class="text-sm text-muted">24/7 Support</span></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Featured Products -->
+  <section class="section">
+    <div class="container">
+      <div class="section-header">
+        <h2>⭐ Featured <span class="accent">Products</span></h2>
+        <p>Hand-picked premium products just for you</p>
+      </div>
+      <div id="featured-products" class="grid grid-4">
+        <!-- Loading skeletons -->
+        <div class="card"><div class="skeleton" style="height:260px"></div><div class="card-body"><div class="skeleton" style="height:20px;width:60%;margin-bottom:8px"></div><div class="skeleton" style="height:16px;width:80%"></div></div></div>
+        <div class="card"><div class="skeleton" style="height:260px"></div><div class="card-body"><div class="skeleton" style="height:20px;width:60%;margin-bottom:8px"></div><div class="skeleton" style="height:16px;width:80%"></div></div></div>
+        <div class="card"><div class="skeleton" style="height:260px"></div><div class="card-body"><div class="skeleton" style="height:20px;width:60%;margin-bottom:8px"></div><div class="skeleton" style="height:16px;width:80%"></div></div></div>
+        <div class="card"><div class="skeleton" style="height:260px"></div><div class="card-body"><div class="skeleton" style="height:20px;width:60%;margin-bottom:8px"></div><div class="skeleton" style="height:16px;width:80%"></div></div></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Category Grid -->
+  <section class="section" style="background:var(--bg-secondary)">
+    <div class="container">
+      <div class="section-header">
+        <h2>🛍️ Shop by <span class="accent">Category</span></h2>
+        <p>Browse our curated collections</p>
+      </div>
+      <div class="grid grid-4">
+        <a href="/pages/shop.html?category=Electronics" class="card" style="cursor:pointer;text-align:center;padding:var(--space-xl)">
+          <div style="font-size:3rem;margin-bottom:var(--space-md)">💻</div>
+          <h3 style="font-weight:700">Electronics</h3>
+          <p class="text-muted text-sm mt-sm">Gadgets & Tech</p>
+        </a>
+        <a href="/pages/shop.html?category=Clothing" class="card" style="cursor:pointer;text-align:center;padding:var(--space-xl)">
+          <div style="font-size:3rem;margin-bottom:var(--space-md)">👕</div>
+          <h3 style="font-weight:700">Clothing</h3>
+          <p class="text-muted text-sm mt-sm">Fashion & Style</p>
+        </a>
+        <a href="/pages/shop.html?category=Home" class="card" style="cursor:pointer;text-align:center;padding:var(--space-xl)">
+          <div style="font-size:3rem;margin-bottom:var(--space-md)">🏠</div>
+          <h3 style="font-weight:700">Home & Living</h3>
+          <p class="text-muted text-sm mt-sm">Decor & Kitchen</p>
+        </a>
+        <a href="/pages/shop.html?category=Accessories" class="card" style="cursor:pointer;text-align:center;padding:var(--space-xl)">
+          <div style="font-size:3rem;margin-bottom:var(--space-md)">👜</div>
+          <h3 style="font-weight:700">Accessories</h3>
+          <p class="text-muted text-sm mt-sm">Bags & More</p>
+        </a>
+      </div>
+    </div>
+  </section>
+
+  <!-- New Arrivals -->
+  <section class="section">
+    <div class="container">
+      <div class="section-header">
+        <h2>🆕 New <span class="accent">Arrivals</span></h2>
+        <p>The latest products added to our store</p>
+      </div>
+      <div id="new-arrivals" class="grid grid-4">
+        <div class="card"><div class="skeleton" style="height:260px"></div><div class="card-body"><div class="skeleton" style="height:20px;width:60%;margin-bottom:8px"></div><div class="skeleton" style="height:16px;width:80%"></div></div></div>
+        <div class="card"><div class="skeleton" style="height:260px"></div><div class="card-body"><div class="skeleton" style="height:20px;width:60%;margin-bottom:8px"></div><div class="skeleton" style="height:16px;width:80%"></div></div></div>
+        <div class="card"><div class="skeleton" style="height:260px"></div><div class="card-body"><div class="skeleton" style="height:20px;width:60%;margin-bottom:8px"></div><div class="skeleton" style="height:16px;width:80%"></div></div></div>
+        <div class="card"><div class="skeleton" style="height:260px"></div><div class="card-body"><div class="skeleton" style="height:20px;width:60%;margin-bottom:8px"></div><div class="skeleton" style="height:16px;width:80%"></div></div></div>
+      </div>
+      <div class="text-center mt-xl">
+        <a href="/pages/shop.html" class="btn btn-outline btn-lg">View All Products →</a>
+      </div>
+    </div>
+  </section>
+
+  <!-- Trust Badges -->
+  <section class="section" style="background:var(--bg-secondary)">
+    <div class="container">
+      <div class="grid grid-4" style="text-align:center">
+        <div class="stat-card">
+          <div class="stat-icon">🚚</div>
+          <div class="stat-value">Free</div>
+          <div class="stat-label">Shipping Over ₹999</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-icon">🔒</div>
+          <div class="stat-value">100%</div>
+          <div class="stat-label">Secure Payments</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-icon">↩️</div>
+          <div class="stat-value">7 Day</div>
+          <div class="stat-label">Easy Returns</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-icon">💬</div>
+          <div class="stat-value">24/7</div>
+          <div class="stat-label">Customer Support</div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Newsletter -->
+  <section class="section">
+    <div class="container" style="max-width:600px;text-align:center">
+      <h2 style="font-weight:800;margin-bottom:var(--space-sm)">📬 Stay in the Loop</h2>
+      <p class="text-muted mb-lg">Subscribe for exclusive deals, new arrivals, and insider offers.</p>
+      <div class="flex gap-sm" style="max-width:450px;margin:0 auto">
+        <input type="email" class="form-control" placeholder="Enter your email" style="flex:1">
+        <button class="btn btn-primary" onclick="showToast('Thanks for subscribing! 🎉','success')">Subscribe</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- Footer -->
+  <footer class="footer" id="footer"></footer>
+
+  <script src="/js/api.js"></script>
+  <script src="/js/app.js"></script>
+  <script>
+    // Load featured products
+    async function loadHome() {
+      try {
+        const featured = await api.get('/products?featured=true&limit=4');
+        document.getElementById('featured-products').innerHTML =
+          featured.products.map(p => productCardHTML(p)).join('');
+
+        const newest = await api.get('/products?sort=newest&limit=4');
+        document.getElementById('new-arrivals').innerHTML =
+          newest.products.map(p => productCardHTML(p)).join('');
+      } catch (err) {
+        console.log('Using offline mode:', err.message);
+      }
+    }
+    loadHome();
+  </script>
+</body>
+</html>

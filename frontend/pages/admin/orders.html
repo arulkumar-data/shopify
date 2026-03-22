@@ -1,0 +1,95 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Manage Orders — Admin — ShopZone</title>
+  <link rel="stylesheet" href="/css/style.css">
+</head>
+<body>
+  <header class="navbar" id="navbar"></header>
+
+  <div class="admin-layout">
+    <aside class="admin-sidebar">
+      <h3 style="font-weight:700;margin-bottom:var(--space-xl);color:var(--primary-light)">⚙️ Admin Panel</h3>
+      <a href="/pages/admin/dashboard.html" class="menu-item">📊 Dashboard</a>
+      <a href="/pages/admin/products.html" class="menu-item">📦 Products</a>
+      <a href="/pages/admin/orders.html" class="menu-item active">🛒 Orders</a>
+      <a href="/pages/admin/users.html" class="menu-item">👥 Users</a>
+      <div style="margin-top:auto;padding-top:var(--space-xl)"><a href="/" class="menu-item">🏠 Back to Store</a></div>
+    </aside>
+
+    <main class="admin-content">
+      <h1 style="font-weight:800;margin-bottom:var(--space-xl)">🛒 Orders</h1>
+
+      <div class="flex gap-md mb-lg" style="flex-wrap:wrap">
+        <button class="btn btn-sm btn-primary" onclick="loadOrders()">All</button>
+        <button class="btn btn-sm btn-secondary" onclick="loadOrders('pending')">Pending</button>
+        <button class="btn btn-sm btn-secondary" onclick="loadOrders('confirmed')">Confirmed</button>
+        <button class="btn btn-sm btn-secondary" onclick="loadOrders('shipped')">Shipped</button>
+        <button class="btn btn-sm btn-secondary" onclick="loadOrders('delivered')">Delivered</button>
+      </div>
+
+      <div class="table-wrapper">
+        <table>
+          <thead><tr><th>Order ID</th><th>Customer</th><th>Items</th><th>Total</th><th>Payment</th><th>Status</th><th>Date</th><th>Actions</th></tr></thead>
+          <tbody id="orders-table"></tbody>
+        </table>
+      </div>
+    </main>
+  </div>
+
+  <script src="/js/api.js"></script>
+  <script src="/js/app.js"></script>
+  <script>
+    if (!isAdmin()) { window.location.href = '/'; }
+
+    async function loadOrders(status = '') {
+      try {
+        const query = status ? `?status=${status}` : '';
+        const data = await api.get(`/orders${query}`);
+        const orders = data.orders || data;
+        document.getElementById('orders-table').innerHTML = orders.map(o => `
+          <tr>
+            <td class="font-medium">#${o._id.slice(-8).toUpperCase()}</td>
+            <td>${o.user?.name || 'Guest'}<br><span class="text-xs text-muted">${o.user?.email || ''}</span></td>
+            <td>${o.orderItems.length} items</td>
+            <td class="font-semibold">${formatPrice(o.totalPrice)}</td>
+            <td><span class="text-xs" style="text-transform:uppercase">${o.paymentMethod}</span></td>
+            <td><span class="status status-${o.status}">${o.status}</span></td>
+            <td class="text-muted text-sm">${new Date(o.createdAt).toLocaleDateString()}</td>
+            <td>
+              <select class="form-control" style="width:auto;padding:4px 8px;font-size:0.8rem" onchange="updateStatus('${o._id}', this.value)">
+                <option value="pending" ${o.status==='pending'?'selected':''}>Pending</option>
+                <option value="confirmed" ${o.status==='confirmed'?'selected':''}>Confirmed</option>
+                <option value="processing" ${o.status==='processing'?'selected':''}>Processing</option>
+                <option value="shipped" ${o.status==='shipped'?'selected':''}>Shipped</option>
+                <option value="delivered" ${o.status==='delivered'?'selected':''}>Delivered</option>
+                <option value="cancelled" ${o.status==='cancelled'?'selected':''}>Cancelled</option>
+              </select>
+            </td>
+          </tr>
+        `).join('') || '<tr><td colspan="8" class="text-muted text-center">No orders found</td></tr>';
+      } catch (err) { showToast(err.message, 'error'); }
+    }
+
+    async function updateStatus(orderId, status) {
+      try {
+        await api.put(`/orders/${orderId}/status`, { status });
+        showToast(`Order status updated to ${status}`, 'success');
+      } catch (err) { showToast(err.message, 'error'); }
+    }
+
+    loadOrders();
+  </script>
+
+  <style>
+    @media (max-width: 1024px) {
+      .admin-layout { grid-template-columns: 1fr; }
+      .admin-sidebar { display: flex; overflow-x: auto; padding: var(--space-md); gap: var(--space-sm); }
+      .admin-sidebar h3 { display: none; }
+      .admin-sidebar .menu-item { white-space: nowrap; padding: var(--space-sm) var(--space-md); }
+    }
+  </style>
+</body>
+</html>

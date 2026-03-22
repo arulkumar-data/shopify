@@ -1,0 +1,185 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="description" content="Browse our collection of premium products. Filter by category, price, and more.">
+  <title>Shop All Products — ShopZone</title>
+  <link rel="stylesheet" href="/css/style.css">
+</head>
+<body>
+  <header class="navbar" id="navbar"></header>
+
+  <div class="page-header">
+    <div class="container">
+      <h1>Shop All Products</h1>
+      <div class="breadcrumb">
+        <a href="/">Home</a> <span>/</span> <span>Shop</span>
+      </div>
+    </div>
+  </div>
+
+  <div class="container">
+    <div class="shop-layout">
+      <!-- Sidebar Filters -->
+      <aside class="sidebar">
+        <!-- Search -->
+        <div class="filter-group">
+          <h3>🔍 Search</h3>
+          <input type="text" class="form-control" id="search-input" placeholder="Search products..." oninput="debounceSearch()">
+        </div>
+
+        <!-- Categories -->
+        <div class="filter-group">
+          <h3>📁 Categories</h3>
+          <div id="category-filters"></div>
+        </div>
+
+        <!-- Price Range -->
+        <div class="filter-group">
+          <h3>💰 Price Range</h3>
+          <div class="price-range">
+            <input type="number" id="min-price" placeholder="Min" min="0">
+            <span class="text-muted">—</span>
+            <input type="number" id="max-price" placeholder="Max" min="0">
+          </div>
+          <button class="btn btn-sm btn-secondary btn-block mt-sm" onclick="applyFilters()">Apply</button>
+        </div>
+
+        <!-- Sort -->
+        <div class="filter-group">
+          <h3>📊 Sort By</h3>
+          <select class="form-control" id="sort-select" onchange="applyFilters()">
+            <option value="">Newest First</option>
+            <option value="price_asc">Price: Low to High</option>
+            <option value="price_desc">Price: High to Low</option>
+            <option value="popular">Most Popular</option>
+            <option value="rating">Top Rated</option>
+            <option value="name">Name A-Z</option>
+          </select>
+        </div>
+
+        <button class="btn btn-outline btn-sm btn-block" onclick="clearFilters()">Clear All Filters</button>
+      </aside>
+
+      <!-- Product Grid -->
+      <main>
+        <!-- Mobile filter toggle -->
+        <div style="display:none;margin-bottom:var(--space-md)" class="mobile-filter-bar">
+          <div class="flex-between">
+            <span id="results-count" class="text-muted"></span>
+            <div class="flex gap-sm">
+              <select class="form-control" style="width:auto" id="mobile-sort" onchange="document.getElementById('sort-select').value=this.value;applyFilters()">
+                <option value="">Sort</option>
+                <option value="price_asc">Price ↑</option>
+                <option value="price_desc">Price ↓</option>
+                <option value="popular">Popular</option>
+              </select>
+            </div>
+          </div>
+        </div>
+
+        <div id="products-grid" class="grid grid-3">
+          <!-- Products loaded by JS -->
+        </div>
+
+        <div id="pagination" class="pagination"></div>
+      </main>
+    </div>
+  </div>
+
+  <footer class="footer" id="footer"></footer>
+
+  <script src="/js/api.js"></script>
+  <script src="/js/app.js"></script>
+  <script>
+    let currentPage = 1;
+    let searchTimeout;
+
+    function debounceSearch() {
+      clearTimeout(searchTimeout);
+      searchTimeout = setTimeout(() => applyFilters(), 400);
+    }
+
+    async function loadProducts(page = 1) {
+      currentPage = page;
+      const params = new URLSearchParams(window.location.search);
+
+      const search = document.getElementById('search-input')?.value || params.get('search') || '';
+      const category = document.querySelector('input[name="category"]:checked')?.value || params.get('category') || '';
+      const minPrice = document.getElementById('min-price')?.value || '';
+      const maxPrice = document.getElementById('max-price')?.value || '';
+      const sort = document.getElementById('sort-select')?.value || '';
+      const featured = params.get('featured') || '';
+
+      let query = `?page=${page}&limit=12`;
+      if (search) query += `&search=${encodeURIComponent(search)}`;
+      if (category) query += `&category=${encodeURIComponent(category)}`;
+      if (minPrice) query += `&minPrice=${minPrice}`;
+      if (maxPrice) query += `&maxPrice=${maxPrice}`;
+      if (sort) query += `&sort=${sort}`;
+      if (featured) query += `&featured=${featured}`;
+
+      const grid = document.getElementById('products-grid');
+      grid.innerHTML = Array(6).fill('<div class="card"><div class="skeleton" style="height:260px"></div><div class="card-body"><div class="skeleton" style="height:20px;width:60%;margin-bottom:8px"></div><div class="skeleton" style="height:16px;width:80%"></div></div></div>').join('');
+
+      try {
+        const data = await api.get(`/products${query}`);
+
+        if (data.products.length === 0) {
+          grid.innerHTML = '<div class="empty-state" style="grid-column:1/-1"><div class="icon">🔍</div><h3>No products found</h3><p>Try adjusting your filters or search term.</p><button class="btn btn-primary" onclick="clearFilters()">Clear Filters</button></div>';
+        } else {
+          grid.innerHTML = data.products.map(p => productCardHTML(p)).join('');
+        }
+
+        document.getElementById('results-count').textContent = `${data.total} product${data.total !== 1 ? 's' : ''} found`;
+
+        // Pagination
+        let pagHtml = '';
+        if (data.pages > 1) {
+          pagHtml += `<button ${page <= 1 ? 'disabled' : ''} onclick="loadProducts(${page - 1})">‹ Prev</button>`;
+          for (let i = 1; i <= data.pages; i++) {
+            pagHtml += `<button class="${i === page ? 'active' : ''}" onclick="loadProducts(${i})">${i}</button>`;
+          }
+          pagHtml += `<button ${page >= data.pages ? 'disabled' : ''} onclick="loadProducts(${page + 1})">Next ›</button>`;
+        }
+        document.getElementById('pagination').innerHTML = pagHtml;
+
+      } catch (err) {
+        grid.innerHTML = '<div class="empty-state" style="grid-column:1/-1"><div class="icon">⚠️</div><h3>Could not load products</h3><p>Please start the backend server and seed the database.</p></div>';
+      }
+    }
+
+    async function loadCategories() {
+      try {
+        const categories = await api.get('/products/categories');
+        const container = document.getElementById('category-filters');
+        const urlCategory = new URLSearchParams(window.location.search).get('category') || '';
+        container.innerHTML = `<label><input type="radio" name="category" value="" ${!urlCategory ? 'checked' : ''} onchange="applyFilters()"> All</label>` +
+          categories.map(c => `<label><input type="radio" name="category" value="${c}" ${c === urlCategory ? 'checked' : ''} onchange="applyFilters()"> ${c}</label>`).join('');
+      } catch {}
+    }
+
+    function applyFilters() { loadProducts(1); }
+
+    function clearFilters() {
+      document.getElementById('search-input').value = '';
+      document.getElementById('min-price').value = '';
+      document.getElementById('max-price').value = '';
+      document.getElementById('sort-select').value = '';
+      document.querySelectorAll('input[name="category"]').forEach(r => r.checked = r.value === '');
+      window.history.replaceState({}, '', '/pages/shop.html');
+      loadProducts(1);
+    }
+
+    loadCategories();
+    loadProducts();
+  </script>
+
+  <style>
+    @media (max-width: 768px) {
+      .mobile-filter-bar { display: block !important; }
+    }
+  </style>
+</body>
+</html>
